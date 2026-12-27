@@ -7,9 +7,11 @@
     .target = "wasm32"
     .stack_size = 4194304
     .extra_heap_pages = 32
+
     .deps = {
         .tess = "../tess"
     }
+
     .targets = {
         .playground = {
             .entry = "src/wasm_entry.tess"
@@ -17,6 +19,7 @@
             .stack_size = 4194304
             .extra_heap_pages = 32
         }
+
         .duckducktess = {
             .entry = "src/search_wasm_entry.tess"
             .target = "wasm32"
