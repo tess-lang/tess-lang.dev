@@ -2807,6 +2807,34 @@ public serveSite = fun ctx: ptr $R (/build/BuildCtx R) -> () with (/build/Native
                 /io/stderr.writeAll e.msg
                 /io/stderr.writeAll " (waiting for next change...)\n"
 
+private runLint = fun ctx: ptr $R (/build/BuildCtx R) -> () with (/build/NativeBuildEffects R).
+    ctx.log "Running tess lint -Werror across tess-lang.dev/"
+    man_p = local ctx.path "package.tess"
+    defer man_p.deinit ()
+    cmd = local ctx.tessCmd ()
+    defer cmd.deinit ()
+    cmd.arg "lint"
+    cmd.arg "-Werror"
+    cmd.arg "--manifest"
+    cmd.arg (man_p.slice ())
+    ctx.addStdlibFlag @cmd
+    cmd.arg "src"
+    cmd.setCwd (ctx.rootDir ())
+    ctx.runChecked @cmd "tess-lang.dev lint check failed"
+
+    bman_p = local ctx.path "build/package.tess"
+    defer bman_p.deinit ()
+    bcmd = local ctx.tessCmd ()
+    defer bcmd.deinit ()
+    bcmd.arg "lint"
+    bcmd.arg "-Werror"
+    bcmd.arg "--manifest"
+    bcmd.arg (bman_p.slice ())
+    ctx.addStdlibFlag @bcmd
+    bcmd.arg "build"
+    bcmd.setCwd (ctx.rootDir ())
+    ctx.runChecked @bcmd "tess-lang.dev build-script lint check failed"
+
 private runClean = fun ctx: ptr $R (/build/BuildCtx R) -> () with (/build/NativeBuildEffects R).
     ctx.log "Cleaning tess-lang.dev/tess-out/ and tess-lang.dev/.tess-cache/"
     /fs/removeTree R (ctx.outDir ()) catch false
@@ -2818,9 +2846,11 @@ public build = fun b: ptr $R (/build/Builder R) -> () with (/build/NativeBuildEf
     b.aliasStep "default" "Default step (builds full tess-lang.dev static site)" s_site
 
     _ = b.addNamedTask "serve" "Build, serve with live-server, and live-rebuild on file changes" serveSite
+    s_lint = b.addNamedTask "lint" "Verify zero tess lint warnings across tess-lang.dev/" runLint
 
-    s_test = b.addNamedTask "test" "Build site and run pure-Tess validation + Playground smoke test" testSite
+    s_test = b.addNamedTask "test" "Build site, lint, and run pure-Tess validation + Playground smoke test" testSite
     b.dependOn s_test s_site
+    b.dependOn s_test s_lint
 
     b.addNamedTask "publish" "Build, test, and deploy tess-lang.dev site via Cloudflare Wrangler Pages" publishSite
     _ = b.addNamedTask "clean" "Remove tess-lang.dev/tess-out/ and tess-lang.dev/.tess-cache/" runClean
