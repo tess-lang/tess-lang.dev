@@ -250,8 +250,11 @@ private writeDiagnosticJson = fun
     col = local USize 1
     span_len = local USize 1
 
-    when d.loc.source.isValid () and not sp/isSentinelSpan d.loc.span.
-        when d.loc.source.toUSize () < cdb.sources.len ().
+    when
+        d.loc.source.isValid ()
+        not sp/isSentinelSpan d.loc.span
+        d.loc.source.toUSize () < cdb.sources.len ()
+    .
             sf = cdb.sourcePtr d.loc.source
             lc = sf.lookupPos d.loc.span.start
             line <- USize lc.line + 1
@@ -379,9 +382,11 @@ private coreHasGpuStage = fun
     i = local USize 0
 
     while i < items.len.
-        when p.getNode items[i].ty is .pi pd.
-            when p.getNode pd.context is .row r.
-                when lctx/asSet p r.elements is val elems.
+        when
+            p.getNode items[i].ty is .pi pd
+            p.getNode pd.context is .row r
+            lctx/asSet p r.elements is val elems
+        .
                     ei = local USize 0
 
                     while ei < elems.len.
@@ -476,6 +481,7 @@ private typeKindFallbackName = fun k: mty/MirTypeKind -> str 'Constant.
         .exn_ref => "exn_ref"
         .cont_ref _ => "cont_ref"
         .image2d => "image2d"
+        .storage_image2d => "storage_image2d"
         .sampler => "sampler"
         .opaque_ty => "opaque"
 
@@ -937,8 +943,7 @@ private writeSuccessMeta = fun
     while gi < ng.
         g = mod.getGlobal (mids/GlobalId.fromUSize gi)
 
-        when g.visibility == .public.
-            when abi/internalRepr mod g.ty is .scalar _.
+        when g.visibility == .public, abi/internalRepr mod g.ty is .scalar _.
                 unless first_g. out.append (U8 ',')
 
                 first_g <- false
@@ -1647,8 +1652,7 @@ private hoverImpl = fun
 -> U32 with [/mem/ReadWrite 'Shared, /mem/Alloc 'Shared, /ctrl/Err].
     need_rebuild = local true
 
-    when g_snapshot is val snap.
-        when snap.sid.toUSize () < snap.cdb.sources.len ().
+    when g_snapshot is val snap, snap.sid.toUSize () < snap.cdb.sources.len ().
             sf0 = snap.cdb.sourcePtr snap.sid
 
             when /mem/eql (sf0.contentSlice ()) src_text.
